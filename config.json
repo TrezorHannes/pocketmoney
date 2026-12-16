@@ -1,10 +1,25 @@
 {
+  "id": "pocketmoney",
   "name": "PocketMoney",
   "short_description": "Recurring allowances and scheduled batch disbursements in any currency",
   "version": "0.1.6",
+  "repo": "https://github.com/TrezorHannes/pocketmoney",
   "tile": "/pocketmoney/static/image/tile.png",
   "icon": "schedule",
   "min_lnbits_version": "0.12.0",
-  "contributors": ["TrezorHannes", "Hakuna"],
+  "contributors": [
+    {
+      "name": "TrezorHannes",
+      "uri": "https://github.com/TrezorHannes",
+      "role": "Maintainer"
+    },
+    {
+      "name": "Hakuna",
+      "uri": "https://github.com/TrezorHannes",
+      "role": "Developer"
+    }
+  ],
+  "description_md": "https://raw.githubusercontent.com/TrezorHannes/pocketmoney/main/description.md",
+  "tags": ["Payments", "Automation", "Lightning"],
   "license": "MIT"
 }
