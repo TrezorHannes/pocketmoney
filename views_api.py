@@ -187,7 +187,8 @@ async def api_update_plan(
 
     try:
         next_run = None
-        if data.cadence_type or data.cron_expression or data.timezone:
+        resuming = (not plan.is_active) and (data.is_active is True)
+        if data.cadence_type or data.cron_expression or data.timezone or resuming:
             cron_expr = data.cron_expression or plan.cron_expression
             tz = data.timezone or plan.timezone
             next_run = calculate_next_run(
