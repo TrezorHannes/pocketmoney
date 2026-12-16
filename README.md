@@ -1,7 +1,7 @@
 # PocketMoney 💶⚡
 
 <p align="center">
-  <img src="static/image/tile.png" width="160" alt="PocketMoney Logo" />
+  <img src="static/image/logo.svg" width="160" alt="PocketMoney Logo" />
 </p>
 
 <p align="center">
