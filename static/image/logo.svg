@@ -1,140 +1,53 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="PocketMoney">
   <defs>
-    <!-- Background Canvas Gradient -->
-    <linearGradient id="bgGradA" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#090D16" />
-      <stop offset="50%" stop-color="#111726" />
-      <stop offset="100%" stop-color="#1A2338" />
+    <!-- Subtle hairline border so the dark squircle separates cleanly in LNbits Dark Mode -->
+    <linearGradient id="pmBorder" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8B7BFF" stop-opacity="0.32"/>
+      <stop offset="50%" stop-color="#5B86FF" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#33B6F7" stop-opacity="0.32"/>
     </linearGradient>
 
-    <!-- Squircle Border Shimmer -->
-    <linearGradient id="borderGradA" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.18" />
-      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.03" />
+    <!-- Brand purple-to-cyan diagonal gradient across recurring arrow & wallet -->
+    <linearGradient id="pmBrand" x1="76" y1="76" x2="436" y2="436" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8658FF"/>
+      <stop offset="45%" stop-color="#617BFF"/>
+      <stop offset="100%" stop-color="#2FC0F9"/>
     </linearGradient>
 
-    <!-- Pocket Interior Gradient -->
-    <linearGradient id="pocketBgGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#1E283C" />
-      <stop offset="100%" stop-color="#101725" />
+    <!-- Bitcoin Lightning warm gold-to-orange gradient -->
+    <linearGradient id="pmBolt" x1="256" y1="220" x2="256" y2="332" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFC24D"/>
+      <stop offset="100%" stop-color="#FD8E10"/>
     </linearGradient>
-
-    <!-- Pocket Contour Gradient Stroke -->
-    <linearGradient id="pocketStrokeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#38BDF8" />
-      <stop offset="60%" stop-color="#60A5FA" />
-      <stop offset="100%" stop-color="#F59E0B" />
-    </linearGradient>
-
-    <!-- Recurrence Orbit Gradient -->
-    <linearGradient id="recurrenceGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#38BDF8" />
-      <stop offset="45%" stop-color="#818CF8" />
-      <stop offset="100%" stop-color="#F59E0B" />
-    </linearGradient>
-
-    <!-- Lightning Bolt Core Gradient -->
-    <linearGradient id="boltGradA" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FFFBEB" />
-      <stop offset="25%" stop-color="#FDE68A" />
-      <stop offset="60%" stop-color="#F59E0B" />
-      <stop offset="100%" stop-color="#D97706" />
-    </linearGradient>
-
-    <!-- Lightning Bolt Facet Highlight -->
-    <linearGradient id="boltFacetA" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.45" />
-      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
-    </linearGradient>
-
-    <!-- Glow Filters -->
-    <filter id="glowFilterA" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="8" result="blur" />
-      <feMerge>
-        <feMergeNode in="blur" />
-        <feMergeNode in="SourceGraphic" />
-      </feMerge>
-    </filter>
-
-    <filter id="ambientGlowA" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="26" />
-    </filter>
   </defs>
 
-  <!-- Base Icon Squircle (Scaleable for app store & tiles) -->
-  <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#bgGradA)" stroke="url(#borderGradA)" stroke-width="2.5" />
+  <!-- Tight full-bleed squircle (0px wasted outer halo) -->
+  <rect x="1.5" y="1.5" width="509" height="509" rx="114" ry="114" fill="#111422" stroke="url(#pmBorder)" stroke-width="3"/>
 
-  <!-- Soft Ambient Warmth Behind Pocket -->
-  <circle cx="256" cy="270" r="140" fill="#F59E0B" opacity="0.12" filter="url(#ambientGlowA)" />
+  <!-- Recurring circular clockwise arrow (81% fill for maximum small-size legibility) -->
+  <path
+    d="M 422.2 163.9 A 190 190 0 1 1 367.7 102.3"
+    fill="none"
+    stroke="url(#pmBrand)"
+    stroke-width="34"
+    stroke-linecap="butt"
+  />
+  <polygon
+    points="411.5,144.8 393.5,65.5 330.8,132.5"
+    fill="url(#pmBrand)"
+  />
 
-  <!-- RECURRENCE ORBIT & CADENCE NODES -->
-  <g id="recurrence-cycle">
-    <!-- Faint Full Circular Orbit Track -->
-    <circle cx="256" cy="260" r="172" fill="none" stroke="#1E293B" stroke-width="5" opacity="0.6" />
-
-    <!-- Active Recurring Cycle Sweeping Clockwise -->
-    <path d="M 172 408 A 172 172 0 1 1 340 408" fill="none" stroke="url(#recurrenceGrad)" stroke-width="6.5" stroke-linecap="round" />
-
-    <!-- Recurrence Forward Arrowhead -->
-    <polygon points="334,424 352,404 326,396" fill="#F59E0B" />
-
-    <!-- Rhythmic Cadence Nodes (Weekly/Monthly Schedule Pulses) -->
-    <!-- Week 1 / Cadence Start -->
-    <circle cx="107" cy="346" r="6" fill="#38BDF8" />
-    <!-- Week 2 -->
-    <circle cx="107" cy="174" r="7.5" fill="#60A5FA" />
-    <!-- Week 3 -->
-    <circle cx="256" cy="88" r="8.5" fill="#818CF8" />
-    <!-- Week 4 / Payout Event -->
-    <circle cx="405" cy="174" r="10" fill="#FBBF24" filter="url(#glowFilterA)" />
+  <!-- Minimalist wallet silhouette (+28% bolder stroke so it stays crisp at 20x20px sidebar) -->
+  <g fill="none" stroke="url(#pmBrand)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 334 198 L 334 181 A 18 18 0 0 0 316 163 L 166 163 A 18 18 0 0 0 148 181 L 148 326 A 28 28 0 0 0 176 354 L 336 354 A 28 28 0 0 0 364 326 L 364 222 A 24 24 0 0 0 340 198 L 165.5 198 A 17.5 17.5 0 0 1 148 180.5"/>
   </g>
 
-  <!-- GEOMETRIC POCKET CONTAINER -->
-  <g id="pocket-vessel">
-    <!-- Pocket Body -->
-    <path d="M 160 190 
-             C 160 180, 168 172, 178 172 
-             L 334 172 
-             C 344 172, 352 180, 352 190 
-             L 352 292 
-             C 352 304, 345 316, 335 324 
-             L 264 380 
-             C 259 384, 253 384, 248 380 
-             L 177 324 
-             C 167 316, 160 304, 160 292 
-             Z" 
-          fill="url(#pocketBgGrad)" 
-          stroke="url(#pocketStrokeGrad)" 
-          stroke-width="3.5" />
-
-    <!-- Top Lip Hem Bar -->
-    <line x1="172" y1="172" x2="340" y2="172" stroke="#F59E0B" stroke-width="4.5" stroke-linecap="round" />
-
-    <!-- Precision Geometric Stitch Accent -->
-    <line x1="178" y1="206" x2="334" y2="206" stroke="#F59E0B" stroke-width="2" stroke-dasharray="6 5" stroke-linecap="round" opacity="0.45" />
-
-    <!-- Minimalist Rivet Accents -->
-    <circle cx="180" cy="206" r="4.5" fill="#FBBF24" stroke="#78350F" stroke-width="1.5" />
-    <circle cx="332" cy="206" r="4.5" fill="#FBBF24" stroke="#78350F" stroke-width="1.5" />
-  </g>
-
-  <!-- CENTRAL LIGHTNING BOLT -->
-  <g id="lightning-strike">
-    <!-- Diffuse Backlight Glow -->
-    <polygon points="268,136 226,252 260,252 242,352 286,242 254,242" 
-             fill="#F59E0B" 
-             opacity="0.4" 
-             filter="url(#glowFilterA)" />
-
-    <!-- Solid Vector Bolt -->
-    <polygon points="268,136 226,252 260,252 242,352 286,242 254,242" 
-             fill="url(#boltGradA)" 
-             stroke="#FFFBEB" 
-             stroke-width="1.8" 
-             stroke-linejoin="round" />
-
-    <!-- Chiseled Edge Highlight Facet -->
-    <polygon points="268,136 226,252 260,252 248,290 258,242" 
-             fill="url(#boltFacetA)" />
-  </g>
+  <!-- Centered Lightning bolt -->
+  <path
+    d="M 271.5 221.5 L 217.5 283.5 L 252.5 283.5 L 239.0 330.5 L 294.5 268.0 L 259.5 268.0 Z"
+    fill="url(#pmBolt)"
+    stroke="url(#pmBolt)"
+    stroke-width="3.5"
+    stroke-linejoin="round"
+  />
 </svg>
