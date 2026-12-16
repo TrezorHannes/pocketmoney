@@ -6,8 +6,7 @@ import certifi
 import pytest
 from fastapi import HTTPException
 from lnbits.commands import migrate_databases
-from lnbits.core.crud import create_wallet, get_wallet
-from lnbits.core.services import create_user_account
+from lnbits.core.crud import create_account, create_wallet, get_wallet
 from lnbits.core.services.payments import update_wallet_balance
 from pocketmoney.crud import (
     _utc_ts,
@@ -130,7 +129,7 @@ async def test_e2e_plan_execution():
     async with db.connect() as conn:
         await _migrate(conn)
 
-    user = await create_user_account()
+    user = await create_account()
     parent = await create_wallet(user_id=user.id, wallet_name="Parent Test")
     child1 = await create_wallet(user_id=user.id, wallet_name="Bob Test")
     child2 = await create_wallet(user_id=user.id, wallet_name="Alice Test")
@@ -217,7 +216,7 @@ async def test_partial_failure_status():
     async with db.connect() as conn:
         await _migrate(conn)
 
-    user = await create_user_account()
+    user = await create_account()
     parent = await create_wallet(user_id=user.id, wallet_name="Parent Partial Test")
     good_child = await create_wallet(user_id=user.id, wallet_name="Good Child")
 
@@ -275,7 +274,7 @@ async def test_db_claim_guard():
     async with db.connect() as conn:
         await _migrate(conn)
 
-    user = await create_user_account()
+    user = await create_account()
     wallet = await create_wallet(user_id=user.id, wallet_name="Claim Test")
     plan_data = PlanCreate(
         name="Claim Guard Test Plan",
@@ -432,8 +431,8 @@ async def test_cross_user_internal_wallet_execution_and_simulation():
     async with db.connect() as conn:
         await _migrate(conn)
 
-    user_a = await create_user_account()
-    user_b = await create_user_account()
+    user_a = await create_account()
+    user_b = await create_account()
     assert user_a.id != user_b.id
 
     wallet_a = await create_wallet(user_id=user_a.id, wallet_name="User A Funding")
@@ -483,8 +482,8 @@ async def test_verify_wallet_endpoint_privacy_and_self_guard():
     async with db.connect() as conn:
         await _migrate(conn)
 
-    user_a = await create_user_account()
-    user_b = await create_user_account()
+    user_a = await create_account()
+    user_b = await create_account()
 
     wallet_a = await create_wallet(user_id=user_a.id, wallet_name="Secret Funding Wallet")
     wallet_a_secondary = await create_wallet(user_id=user_a.id, wallet_name="Own Child Wallet")
@@ -532,7 +531,7 @@ async def test_self_payment_rejected_in_simulation_and_execution():
     async with db.connect() as conn:
         await _migrate(conn)
 
-    user_a = await create_user_account()
+    user_a = await create_account()
     wallet_a = await create_wallet(user_id=user_a.id, wallet_name="Self Guard Wallet")
     await update_wallet_balance(wallet_a, 5000)
 
@@ -692,7 +691,7 @@ async def test_external_lnurl_execution_writes_memo_tag_extra_and_adapts_comment
     async with db.connect() as conn:
         await _migrate(conn)
 
-    user = await create_user_account()
+    user = await create_account()
     funding = await create_wallet(user_id=user.id, wallet_name="Main Operations")
     ext_sink = await create_wallet(user_id=user.id, wallet_name="External LNURL Sink")
     await update_wallet_balance(funding, 100000)
@@ -842,8 +841,8 @@ async def test_internal_wallet_memos_option_a_and_639_byte_fakewallet_safety():
     async with db.connect() as conn:
         await _migrate(conn)
 
-    user_parent = await create_user_account()
-    user_peer = await create_user_account()
+    user_parent = await create_account()
+    user_peer = await create_account()
 
     parent_wallet = await create_wallet(user_id=user_parent.id, wallet_name="Parent Wallet")
     child_wallet = await create_wallet(user_id=user_parent.id, wallet_name="Alice Wallet")
@@ -933,7 +932,7 @@ async def test_plan_labels_validation_and_persistence():
     async with db.connect() as conn:
         await _migrate(conn)
 
-    user = await create_user_account()
+    user = await create_account()
     wallet = await create_wallet(user_id=user.id, wallet_name="Label CRUD Wallet")
     next_run = calculate_next_run("0 9 * * 5", "UTC")
     created = await create_plan(wallet.id, p_valid, next_run)
@@ -966,8 +965,8 @@ async def test_plan_labels_account_registration_and_payment_propagation():
     async with db.connect() as conn:
         await _migrate(conn)
 
-    user_owner = await create_user_account()
-    user_peer = await create_user_account()
+    user_owner = await create_account()
+    user_peer = await create_account()
 
     funding = await create_wallet(user_id=user_owner.id, wallet_name="Owner Funding")
     own_child = await create_wallet(user_id=user_owner.id, wallet_name="Owner Child")
@@ -1067,7 +1066,7 @@ async def test_update_plan_nullable_max_sat_limit_and_partial_toggle():
     async with db.connect() as conn:
         await _migrate(conn)
 
-    user = await create_user_account()
+    user = await create_account()
     wallet = await create_wallet(user_id=user.id, wallet_name="Nullable Update Wallet")
     created = await create_plan(
         wallet.id,
@@ -1161,11 +1160,20 @@ const sandbox = {{
         apiCalls.push({{ method, url, key, payload: payload ? JSON.parse(JSON.stringify(payload)) : null }});
         if (url.endsWith('/currencies')) return {{ data: [{{ code: 'SAT', name: 'Satoshis' }}] }};
         if (url.endsWith('/plans') && method === 'GET') return {{ data: [] }};
+        if (url.endsWith('/plan-resume-ok') && method === 'PUT') {{
+          return {{ data: {{ id: 'plan-resume-ok', is_active: payload.is_active, next_run_at: '2026-12-18T09:00:00+00:00' }} }};
+        }}
+        if (url.endsWith('/plan-resume-fail') && method === 'PUT') {{
+          throw new Error('Simulated toggle failure');
+        }}
         return {{ data: payload || {{}} }};
       }}
     }},
     utils: {{
-      notifyApiError(err) {{ throw err; }},
+      notifyApiError(err) {{
+        if (err && err.message === 'Simulated toggle failure') return;
+        throw err;
+      }},
       copyText() {{}}
     }}
   }},
@@ -1342,6 +1350,38 @@ ctx.selectedWallet = 'w-main';
     }},
   );
   assert.deepStrictEqual(Array.from(ctx.planDialog.filteredLabelOptions), ['vps', 'vps-ops']);
+
+  // 8. Issue #18: togglePlanActive syncs recalculated next_run_at from API response, prevents re-entrant calls, and rolls back on error
+  apiCalls.length = 0;
+  const resumedRow = {{
+    id: 'plan-resume-ok',
+    name: 'Weekly Allowance',
+    is_active: true, // v-model flipped false -> true before handler runs
+    next_run_at: '2026-11-13T09:00:00+00:00',
+  }};
+  await ctx.togglePlanActive(resumedRow);
+  assert.strictEqual(resumedRow.next_run_at, '2026-12-18T09:00:00+00:00');
+  assert.strictEqual(resumedRow._toggling, false);
+  const lastNotif = notifications[notifications.length - 1];
+  assert(lastNotif && lastNotif.message.includes('Next run:'), 'Expected notification to mention recalculated Next run');
+
+  // Re-entrant call while _toggling=true is ignored
+  apiCalls.length = 0;
+  resumedRow._toggling = true;
+  await ctx.togglePlanActive(resumedRow);
+  assert.strictEqual(apiCalls.length, 0);
+  resumedRow._toggling = false;
+
+  // API error reverts is_active and clears _toggling
+  const failedRow = {{
+    id: 'plan-resume-fail',
+    name: 'Failing Toggle Plan',
+    is_active: true,
+    next_run_at: '2026-11-13T09:00:00+00:00',
+  }};
+  await ctx.togglePlanActive(failedRow);
+  assert.strictEqual(failedRow.is_active, false);
+  assert.strictEqual(failedRow._toggling, false);
 }})().catch(err => {{
   console.error(err);
   process.exit(1);
@@ -1353,6 +1393,9 @@ ctx.selectedWallet = 'w-main';
     index_html = (Path(__file__).resolve().parent.parent / "templates" / "pocketmoney" / "index.html").read_text(encoding="utf-8")
     assert '@filter="filterPlanLabels"' in index_html
     assert ':options="planDialog.filteredLabelOptions"' in index_html
+    assert ':disable="Boolean(props.row._toggling)"' in index_html
+    assert "v-else-if=\"props.row.is_active\"" in index_html
+    assert ">Paused</q-badge>" in index_html
 
 
 @pytest.mark.anyio
@@ -1523,6 +1566,197 @@ async def test_plan_api_and_account_labels_handle_legacy_accounts_and_sync_error
     )
     assert updated.id == created.id
     assert updated.labels == ["resilient-update"]
+
+
+@pytest.mark.anyio
+async def test_resuming_paused_plan_advances_next_run_without_catchup_execution():
+    """
+    Issue #18: Re-activating a paused plan whose stored next_run_at is in the past
+    (e.g. paused across several weekly cycles) must recalculate next_run_at to the
+    next future scheduled occurrence instead of firing an immediate overdue payout.
+    Conversely, an idempotent `{ is_active: true }` update on an already-active due
+    plan must NOT skip its due run.
+    """
+    from lnbits.core.models import KeyType, WalletTypeInfo
+
+    await migrate_databases()
+    async with db.connect() as conn:
+        await _migrate(conn)
+
+    user = await create_account()
+    funding = await create_wallet(user_id=user.id, wallet_name="Resume Funding")
+    recipient = await create_wallet(user_id=user.id, wallet_name="Resume Recipient")
+    await update_wallet_balance(funding, 20000)
+    wallet_info = WalletTypeInfo(KeyType.admin, funding)
+
+    # 1. Create a weekly Friday 09:00 UTC plan, pause it, and age next_run_at 30 days into the past
+    created = await api_create_plan(
+        data=PlanCreate(
+            name="Weekly Allowance",
+            cadence_type=CadenceType.WEEKLY,
+            cron_expression="0 9 * * 5",
+            timezone="UTC",
+            items=[
+                ItemCreate(
+                    label="Recipient A",
+                    recipient=recipient.id,
+                    amount=Decimal("2000"),
+                    currency="SAT",
+                )
+            ],
+        ),
+        wallet=wallet_info,
+    )
+
+    paused = await api_update_plan(
+        plan_id=created.id,
+        data=PlanUpdate(is_active=False),
+        wallet=wallet_info,
+    )
+    assert paused.is_active is False
+
+    stale_past = datetime.now(timezone.utc) - timedelta(days=30)
+    await db.execute(
+        f"UPDATE {db.references_schema}plans SET next_run_at = {_utc_ts('stale_past')} WHERE id = :id",
+        {"stale_past": stale_past, "id": created.id},
+    )
+
+    # 2. Resume via `{ is_active: true }` (exactly what the UI toggle sends)
+    before_resume = datetime.now(timezone.utc)
+    expected_next = calculate_next_run("0 9 * * 5", "UTC", from_time=before_resume)
+    resumed = await api_update_plan(
+        plan_id=created.id,
+        data=PlanUpdate(is_active=True),
+        wallet=wallet_info,
+    )
+    assert resumed.is_active is True
+    assert resumed.next_run_at > before_resume
+    assert abs((resumed.next_run_at - expected_next).total_seconds()) <= 60
+
+    # Scheduler poll must NOT see the resumed plan as due
+    due_ids = [p.id for p in await get_due_plans(datetime.now(timezone.utc))]
+    assert created.id not in due_ids
+
+    # Wallet balances and execution history must remain untouched (0 sats spent)
+    assert (await get_wallet(funding.id)).balance == 20000
+    assert (await get_wallet(recipient.id)).balance == 0
+    assert await get_executions(funding.id, plan_id=created.id) == []
+
+    # 3. Re-activating alongside a schedule/timezone change uses the new schedule/timezone
+    await api_update_plan(
+        plan_id=created.id,
+        data=PlanUpdate(is_active=False),
+        wallet=wallet_info,
+    )
+    await db.execute(
+        f"UPDATE {db.references_schema}plans SET next_run_at = {_utc_ts('stale_past')} WHERE id = :id",
+        {"stale_past": stale_past, "id": created.id},
+    )
+    before_combined = datetime.now(timezone.utc)
+    expected_mon = calculate_next_run("0 10 * * 1", "Europe/Berlin", from_time=before_combined)
+    resumed_custom = await api_update_plan(
+        plan_id=created.id,
+        data=PlanUpdate(
+            is_active=True,
+            cron_expression="0 10 * * 1",
+            timezone="Europe/Berlin",
+        ),
+        wallet=wallet_info,
+    )
+    assert resumed_custom.is_active is True
+    assert resumed_custom.next_run_at > before_combined
+    assert abs((resumed_custom.next_run_at - expected_mon).total_seconds()) <= 60
+
+    # 4. Idempotent `{ is_active: true }` on an ALREADY-active legitimately due plan
+    # must NOT push its due next_run_at into the future.
+    legit_due = datetime.now(timezone.utc) - timedelta(seconds=15)
+    await db.execute(
+        f"UPDATE {db.references_schema}plans SET next_run_at = {_utc_ts('legit_due')} WHERE id = :id",
+        {"legit_due": legit_due, "id": created.id},
+    )
+    idempotent = await api_update_plan(
+        plan_id=created.id,
+        data=PlanUpdate(is_active=True),
+        wallet=wallet_info,
+    )
+    assert idempotent.is_active is True
+    assert idempotent.next_run_at <= datetime.now(timezone.utc)
+    due_ids_after = [p.id for p in await get_due_plans(datetime.now(timezone.utc))]
+    assert created.id in due_ids_after
+
+
+@pytest.mark.anyio
+async def test_daemon_execution_skips_paused_or_future_plan_while_manual_still_runs():
+    """
+    Issue #18 defense-in-depth: After acquiring the DB run claim, daemon-triggered
+    executions must re-verify that the plan is still active and still due
+    (`next_run_at <= now`). This prevents a stale daemon snapshot (e.g. paused or
+    already advanced by another worker/resume) from executing, while manual runs
+    remain unaffected.
+    """
+    await migrate_databases()
+    async with db.connect() as conn:
+        await _migrate(conn)
+
+    user = await create_account()
+    funding = await create_wallet(user_id=user.id, wallet_name="Daemon Guard Funding")
+    recipient = await create_wallet(user_id=user.id, wallet_name="Daemon Guard Recipient")
+    await update_wallet_balance(funding, 15000)
+
+    future_run = datetime.now(timezone.utc) + timedelta(days=2)
+    plan = await create_plan(
+        funding.id,
+        PlanCreate(
+            name="Weekly Guarded Plan",
+            cadence_type=CadenceType.WEEKLY,
+            cron_expression="0 9 * * 5",
+            timezone="UTC",
+            items=[
+                ItemCreate(
+                    label="Recipient A",
+                    recipient=recipient.id,
+                    amount=Decimal("1000"),
+                    currency="SAT",
+                )
+            ],
+        ),
+        future_run,
+    )
+
+    # 1. Active plan whose next_run_at is in the future: daemon must skip (returns None)
+    daemon_future = await execute_plan(plan.id, triggered_by=TriggerType.DAEMON.value)
+    assert daemon_future is None
+    assert (await get_wallet(funding.id)).balance == 15000
+    assert (await get_wallet(recipient.id)).balance == 0
+    assert await get_executions(funding.id, plan_id=plan.id) == []
+
+    # 2. Paused plan whose next_run_at is in the past: daemon must skip (returns None)
+    past_due = datetime.now(timezone.utc) - timedelta(hours=2)
+    await update_plan(plan.id, PlanUpdate(is_active=False), next_run_at=past_due)
+    daemon_paused = await execute_plan(plan.id, triggered_by=TriggerType.DAEMON.value)
+    assert daemon_paused is None
+    assert (await get_wallet(funding.id)).balance == 15000
+    assert (await get_wallet(recipient.id)).balance == 0
+    assert await get_executions(funding.id, plan_id=plan.id) == []
+
+    # 3. Manual trigger ("Pay Now") still works even when paused or before next_run_at
+    manual_exec = await execute_plan(plan.id, triggered_by=TriggerType.MANUAL.value)
+    assert manual_exec is not None
+    assert manual_exec.status == ExecutionStatus.SUCCESS.value
+    assert (await get_wallet(funding.id)).balance == 14000
+    assert (await get_wallet(recipient.id)).balance == 1000
+
+    # 4. Active and legitimately past-due plan still executes under daemon trigger
+    await update_plan(plan.id, PlanUpdate(is_active=True), next_run_at=past_due)
+    daemon_due = await execute_plan(plan.id, triggered_by=TriggerType.DAEMON.value)
+    assert daemon_due is not None
+    assert daemon_due.status == ExecutionStatus.SUCCESS.value
+    assert (await get_wallet(funding.id)).balance == 13000
+    assert (await get_wallet(recipient.id)).balance == 2000
+    reloaded = await get_plan(plan.id)
+    assert reloaded is not None and reloaded.next_run_at > datetime.now(timezone.utc)
+
+
 
 
 

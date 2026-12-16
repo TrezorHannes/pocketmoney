@@ -653,21 +653,37 @@ window.app = Vue.createApp({
     },
 
     async togglePlanActive(plan) {
-      if (!this.activeWalletAdminKey) return
+      if (plan._toggling) return
+      const targetState = Boolean(plan.is_active)
+      if (!this.activeWalletAdminKey) {
+        plan.is_active = !targetState
+        return
+      }
+      plan._toggling = true
       try {
-        await LNbits.api.request(
+        const { data } = await LNbits.api.request(
           'PUT',
           `/pocketmoney/api/v1/plans/${plan.id}`,
           this.activeWalletAdminKey,
-          { is_active: plan.is_active },
+          { is_active: targetState },
         )
+        if (data) {
+          if (data.next_run_at) plan.next_run_at = data.next_run_at
+          if (typeof data.is_active === 'boolean') plan.is_active = data.is_active
+        }
+        const nextRunHint =
+          plan.is_active && plan.next_run_at
+            ? ` Next run: ${this.formatDateTime(plan.next_run_at)}.`
+            : ''
         Quasar.Notify.create({
           type: 'info',
-          message: `Plan ${plan.name} is now ${plan.is_active ? 'Active' : 'Paused'}.`,
+          message: `Plan ${plan.name} is now ${plan.is_active ? 'Active' : 'Paused'}.${nextRunHint}`,
         })
       } catch (err) {
         LNbits.utils.notifyApiError(err)
-        plan.is_active = !plan.is_active
+        plan.is_active = !targetState
+      } finally {
+        plan._toggling = false
       }
     },
 

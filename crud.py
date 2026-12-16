@@ -163,10 +163,10 @@ async def update_plan(plan_id: str, data: PlanUpdate, next_run_at: Optional[date
     if not existing:
         return None
 
-    fields_set = getattr(
-        data,
-        "model_fields_set",
-        getattr(data, "__fields_set__", set()),
+    fields_set = (
+        data.model_fields_set
+        if hasattr(data, "model_fields_set")
+        else getattr(data, "__fields_set__", set())
     )
 
     fields: dict[str, Any] = {}

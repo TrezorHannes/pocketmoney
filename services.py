@@ -657,7 +657,7 @@ async def execute_plan(
 async def _execute_plan_inner(
     plan_id: str,
     triggered_by: str,
-) -> Execution:
+) -> Execution | None:
     """
     Core execution logic for a plan. Called by execute_plan inside the
     DB is_running claim guard.
@@ -665,6 +665,24 @@ async def _execute_plan_inner(
     plan = await get_plan(plan_id)
     if not plan:
         raise ValueError(f"Plan {plan_id} not found")
+
+    if triggered_by == TriggerType.DAEMON.value:
+        if not plan.is_active:
+            logger.info(
+                f"Plan {plan.name} ({plan_id}) is paused; skipping daemon execution."
+            )
+            return None
+        next_run_at = (
+            plan.next_run_at.replace(tzinfo=timezone.utc)
+            if plan.next_run_at.tzinfo is None
+            else plan.next_run_at
+        )
+        if next_run_at > datetime.now(timezone.utc):
+            logger.info(
+                f"Plan {plan.name} ({plan_id}) is not due until {next_run_at.isoformat()}; "
+                "skipping daemon execution."
+            )
+            return None
 
     wallet = await get_wallet(plan.wallet_id)
     if not wallet:
