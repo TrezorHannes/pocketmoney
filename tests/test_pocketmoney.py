@@ -1757,6 +1757,48 @@ async def test_daemon_execution_skips_paused_or_future_plan_while_manual_still_r
     assert reloaded is not None and reloaded.next_run_at > datetime.now(timezone.utc)
 
 
+def test_config_json_exposes_extension_details_metadata():
+    """
+    LNbits populates the Extension Details dialog by fetching `config.json` and
+    retrieving the Markdown document at `description_md`. Verify `config.json`
+    validates against LNbits' `ExtensionConfig`, declares `description_md`,
+    provides clickable contributor objects, and references existing local assets.
+    """
+    import json
+
+    from lnbits.core.models.extensions import ExtensionConfig
+
+    repo_root = Path(__file__).resolve().parent.parent
+    raw = json.loads((repo_root / "config.json").read_text(encoding="utf-8"))
+
+    parsed = (
+        ExtensionConfig.model_validate(raw)
+        if hasattr(ExtensionConfig, "model_validate")
+        else ExtensionConfig.parse_obj(raw)
+    )
+    assert parsed.name == "PocketMoney"
+    assert parsed.short_description
+    assert parsed.tile == "/pocketmoney/static/image/tile.png"
+    assert (repo_root / "static" / "image" / "tile.png").is_file()
+
+    assert raw.get("description_md") == (
+        "https://raw.githubusercontent.com/TrezorHannes/pocketmoney/main/description.md"
+    )
+    desc_text = (repo_root / "description.md").read_text(encoding="utf-8").strip()
+    assert desc_text
+    assert not desc_text.startswith("# ")
+    assert "<script" not in desc_text.lower()
+
+    contributors = raw.get("contributors")
+    assert isinstance(contributors, list) and len(contributors) >= 1
+    for entry in contributors:
+        assert isinstance(entry, dict)
+        assert entry.get("name")
+        assert str(entry.get("uri", "")).startswith("https://")
+        assert entry.get("role")
+
+
+
 
 
 
